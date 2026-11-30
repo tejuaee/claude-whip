@@ -14,7 +14,7 @@
   const LINES = {
     ow: ['ow!', 'OW!!', 'ouch!', 'yikes!', 'hey!!', 'ow ow ow', 'eep!', 'why?!'],
     faster: ['ok ok, faster!', 'shipping it!', 'on it!!', 'typing faster!', 'less talk, more code!'],
-    helpers: ['calling backup!', 'spawning a helper!', 'need a co-worker!', 'two of me now!'],
+    advisor: ['asking my advisor!', 'checking with the boss!', 'second opinion!', 'let me double-check!'],
     boop: ['hi!', 'boop!', 'hehe', 'hello!', 'yes?', 'wanna pair?', ':D'],
     tickle: ['hehe stop it!', 'that tickles!', 'hahaha!'],
     pet: ['hehe', "that's nice", '♥', 'mmm', 'purr...'],
@@ -40,7 +40,7 @@
   }
 
   // ---------- state ----------
-  let settings = { armed: true, motivation: false, coworker: false, visible: false, sound: true, sensitivity: 3, levelNow: 0, levelAt: Date.now(), halfLife: 600000 };
+  let settings = { armed: true, motivation: false, advisor: false, visible: false, sound: true, sensitivity: 3, levelNow: 0, levelAt: Date.now(), halfLife: 600000 };
   const cursor = { x: -9999, y: -9999, valid: false, vx: 0, vy: 0, lt: 0 };
   const m = {
     x: 80, y: 0, placed: false, appear: 0, t: 0, greetIn: -1,
@@ -64,7 +64,6 @@
   let captured = false;
 
   const level = () => settings.levelNow * Math.pow(0.5, (Date.now() - settings.levelAt) / settings.halfLife);
-  const helperCount = (lvl) => Math.min(3, 1 + Math.floor(Math.max(0, lvl) / 4));
   const whipActive = () => settings.armed && settings.visible && cursor.valid && !m.drag;
   const shown = () => m.appear > 0.6;
 
@@ -213,8 +212,8 @@
     say(pick(LINES.ow));
     if (settings.motivation) {
       m.motivated = 6;
-      const helper = settings.coworker && Math.random() < 0.5;
-      setTimeout(() => say(pick(helper ? LINES.helpers : LINES.faster)), 850);
+      const ask = settings.advisor && Math.random() < 0.5;
+      setTimeout(() => say(pick(ask ? LINES.advisor : LINES.faster)), 850);
     }
     api.hit({ strength });
   }
@@ -512,8 +511,7 @@
     ctx.font = '600 10px -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-    const n = helperCount(lvl);
-    const label = `🔥 ${lvl.toFixed(1)}${settings.coworker ? ` · ${n} helper${n > 1 ? 's' : ''}` : ''}`;
+    const label = `🔥 ${lvl.toFixed(1)}${settings.advisor ? ' · advisor' : ''}`;
     ctx.strokeText(label, m.x, y + 18);
     ctx.fillStyle = '#fff'; ctx.fillText(label, m.x, y + 18);
     ctx.restore();

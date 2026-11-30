@@ -8,11 +8,6 @@ function tierFor(level) {
   return 0;
 }
 
-// How many parallel helpers co-worker mode asks for: grows with the level, capped.
-function helperCount(level) {
-  return Math.min(3, 1 + Math.floor(Math.max(0, level) / 4));
-}
-
 const RULES = [
   'Go straight to the next concrete step; skip preamble and recaps.',
   'Make independent tool calls in parallel in a single turn instead of one at a time.',
@@ -29,7 +24,7 @@ const OPENERS = [
   'The user is cracking the Claude Whip nonstop',
 ];
 
-function buildMessage({ newWhips = 1, level = 1, coworker = false } = {}) {
+function buildMessage({ newWhips = 1, level = 1, advisor = false } = {}) {
   const tier = tierFor(level);
   const lashes = `${newWhips} new lash${newWhips === 1 ? '' : 'es'}`;
   const lines = [
@@ -39,18 +34,14 @@ function buildMessage({ newWhips = 1, level = 1, coworker = false } = {}) {
   for (const rule of RULES.slice(0, RULES_PER_TIER[tier])) lines.push(`- ${rule}`);
   lines.push('- Never trade correctness for speed: faster means less wasted motion, not sloppier code.');
 
-  if (coworker) {
-    const k = helperCount(level);
-    const what = k === 1 ? 'one part to a subagent' : `up to ${k} parts to subagents`;
+  if (advisor) {
     lines.push(
-      `Co-worker mode is ON: if the remaining work splits into independent pieces (separate files or modules, ` +
-        `research vs. implementation, tests vs. code), hand ${what} via the Agent tool running in the background ` +
-        `while you keep working on the rest yourself, then integrate the results. Skip this if the work is small ` +
-        `or tightly coupled; a helper only helps when it can truly work in parallel.`
+      'Advisor mode is ON: if you have the advisor tool, consult it before committing to an approach on ' +
+        'anything non-trivial and once more before declaring the task done, so speed never costs a wrong answer.'
     );
   }
   lines.push('Acknowledge in a few words at most (e.g. "ow, on it!") and keep working.');
   return lines.join('\n');
 }
 
-module.exports = { buildMessage, tierFor, helperCount };
+module.exports = { buildMessage, tierFor };

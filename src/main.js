@@ -2,6 +2,7 @@ const { app, BrowserWindow, screen, ipcMain, Tray, Menu, nativeImage, globalShor
 const path = require('path');
 const fs = require('fs');
 const state = require('./shared/state');
+const advisor = require('./shared/advisor');
 const detect = require('./detect');
 
 const SHORTCUT = 'Control+Alt+W';
@@ -47,6 +48,13 @@ function push() {
 }
 
 function save(patch) {
+  if ('advisor' in patch) {
+    try {
+      patch = { ...patch, advisorOwned: advisor.setAdvisor(patch.advisor, settings.advisorOwned) };
+    } catch {
+      if (patch.advisor) patch = { ...patch, advisor: false }; // settings.json unreadable: don't pretend it's on
+    }
+  }
   settings = state.update((s) => ({ ...s, ...patch }));
   push();
 }
@@ -188,7 +196,7 @@ function togglePanel() {
 }
 
 const PANEL_KEYS = {
-  armed: 'boolean', sound: 'boolean', motivation: 'boolean', coworker: 'boolean',
+  armed: 'boolean', sound: 'boolean', motivation: 'boolean', advisor: 'boolean',
   alwaysShow: 'boolean', browserDetect: 'boolean', sensitivity: 'number',
 };
 ipcMain.on('panel-set', (_e, patch) => {

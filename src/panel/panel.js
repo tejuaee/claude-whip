@@ -27,12 +27,11 @@
   }
 
   const level = () => (s ? s.levelNow * Math.pow(0.5, (Date.now() - s.levelAt) / s.halfLife) : 0);
-  const helperCount = (lvl) => Math.min(3, 1 + Math.floor(Math.max(0, lvl) / 4));
 
   function renderLevel() {
     if (!s) return;
     const lvl = level();
-    $('level-v').textContent = s.coworker ? `${lvl.toFixed(1)} · up to ${helperCount(lvl)} helper${helperCount(lvl) > 1 ? 's' : ''}` : lvl.toFixed(1);
+    $('level-v').textContent = lvl.toFixed(1);
     $('level-bar').style.width = `${Math.min(100, lvl * 10)}%`;
   }
 
@@ -44,7 +43,6 @@
     document.querySelectorAll('[data-key]').forEach((el) => el.classList.toggle('on', !!s[el.dataset.key]));
     $('armed-s').textContent = s.armed ? 'In hand' : 'Put away';
     $('sound-s').textContent = s.sound ? 'On' : 'Off';
-    $('coworker').disabled = !s.motivation;
     const sens = s.sensitivity || 3;
     $('sens').value = sens;
     $('sens').style.setProperty('--fill', `${((sens - 1) / 4) * 100}%`);

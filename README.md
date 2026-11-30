@@ -34,7 +34,7 @@ npm start
 ```
 
 Click the mini Claude icon in the menu bar to open the **control panel**: toggle the whip, sound,
-Motivation and Co-worker modes, tune whip sensitivity, and watch the motivation meter.
+Motivation and Advisor modes, tune whip sensitivity, and watch the motivation meter.
 **⌃⌥W** puts the whip away or picks it up.
 
 ## Motivation mode (optional, off by default)
@@ -44,8 +44,10 @@ Not everyone wants to whip Claude, so these are opt-in from the control panel:
 - **Motivation**: whipping mini Claude nudges **Claude Code** to work faster and better. It skips
   preamble, runs independent steps in parallel, avoids redoing work, and verifies once. It never
   trades correctness for speed.
-- **Co-worker**: whips also ask Claude to hand independent parts of the task to 1–3 helper
-  subagents running in parallel.
+- **Advisor**: turns on Claude Code's advisor, the same thing `/advisor` does, by setting
+  `"advisorModel": "opus"` in `~/.claude/settings.json`. Whips then also ask Claude to check with
+  the advisor before committing to an approach and before saying it's done. Turning the tile off
+  removes the setting, but only if Claude Whip added it. An advisor you picked yourself stays as is.
 
 Whips **stack** into a 🔥 motivation level that halves every 10 minutes.
 
@@ -69,8 +71,8 @@ Then **start a new Claude Code session** (sessions that were already open won't 
   once…"). Otherwise it does nothing and sends nothing.
 - **Cap:** at most **one nudge per session per minute**. Whips in between aren't lost; they're
   bundled into the next nudge.
-- **Cost:** a nudge is roughly 150–250 tokens. Co-worker mode costs noticeably more, since each
-  helper subagent starts fresh and does its own reading.
+- **Cost:** a nudge is roughly 150–250 tokens. Advisor mode costs more, since each advisor call
+  runs a second model over the conversation.
 - **No lasting effect:** nudges only live in that session's conversation. Nothing changes in the
   model, nothing is saved to memory, and new sessions start clean.
 - It only affects **Claude Code**. The desktop app and claude.ai have no hook API, so there mini

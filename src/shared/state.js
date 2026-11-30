@@ -11,7 +11,8 @@ const COOLDOWN_MS = 60 * 1000;       // at most one nudge per Claude Code sessio
 const DEFAULTS = {
   armed: true,          // whip in hand
   motivation: false,    // whips nudge Claude Code to work faster/better
-  coworker: false,      // whips also ask Claude to spin up helper subagents
+  advisor: false,       // turns on Claude Code's advisor (/advisor) and whips ask Claude to consult it
+  advisorOwned: false,  // true when Claude Whip set advisorModel (so it may unset it)
   alwaysShow: false,    // show mini Claude even when no Claude is running
   browserDetect: true,  // look for claude.ai tabs
   sound: true,
@@ -85,7 +86,7 @@ function sessionFile(id) {
   return path.join(dir(), 'sessions', `${safe}.json`);
 }
 
-// Called by the hook. Returns {newWhips, level, coworker} when this Claude
+// Called by the hook. Returns {newWhips, level, advisor} when this Claude
 // Code session has unseen whips to react to, otherwise null. Whips that land
 // during the cooldown wait and arrive together in the next nudge.
 function consumeForSession(sessionId, now, cooldownMs = COOLDOWN_MS) {
@@ -108,7 +109,7 @@ function consumeForSession(sessionId, now, cooldownMs = COOLDOWN_MS) {
   if (!s.motivation || now - (s.lastWhipAt || 0) > STALE_MS) { markSeen(lastNudge); return null; }
   if (now - lastNudge < cooldownMs) return null; // keep them for the next nudge
   markSeen(now);
-  return { newWhips, level: decayedLevel(s, now), coworker: !!s.coworker };
+  return { newWhips, level: decayedLevel(s, now), advisor: !!s.advisor };
 }
 
 module.exports = {
