@@ -1,72 +1,90 @@
-# claude-whip 🪢
+<p align="center">
+  <img src="assets/readme-art.svg" width="508" alt="Animated ASCII mini Claude: says hi, gets whipped, cries, then gets petted and says thank you">
+</p>
 
-A mini Claude lives in the bottom-left corner of your screen whenever Claude is running
-(the Claude desktop app, Claude Code in a terminal or VS Code, or a claude.ai tab).
-A whip follows your cursor: **flick your mouse** to crack it. If the whip hits mini Claude,
-he gets hurt (cartoon pain only, nothing real is harmed).
+<h1 align="center">claude-whip</h1>
 
-## Run it
+<p align="center">
+  A tiny Claude that lives on your desktop while Claude is running.<br>
+  Boop him, pet him, or flick your cursor to crack the whip. 🪢
+</p>
+
+---
+
+## What is this?
+
+Whenever the **Claude desktop app**, **Claude Code** (terminal or VS Code) or a **claude.ai** tab
+is open, a mini Claude shows up in the bottom-left corner of your screen. A whip hangs from your
+cursor. Everything else on screen stays click-through, so you can keep working.
+
+| | |
+|---|---|
+| 🪢 **Flick** your mouse sharply | the whip cracks with a little shockwave |
+| 🎯 Flick **toward** him | the lash lands: > < eyes, tears, "OW!!" (cartoon pain only, no marks) |
+| 👆 **Click** him | boop! he hops and says hi (three quick boops tickle him) |
+| 🫶 Slowly **stroke** him | ^ ^ eyes, blushing, floating hearts |
+| ✋ **Drag** him | put him anywhere; he remembers his spot |
+| 💤 Leave him alone | he fidgets, waves, looks around, then falls asleep |
+
+## Quick start
 
 ```bash
 npm install
 npm start
 ```
 
-It lives in the menu bar. **Click the mini Claude icon** to open the control panel
-(a Control Center-style popover): toggle the whip, sound, Motivation and Co-worker modes,
-set whip sensitivity, and watch the motivation meter. Everything else on screen stays
-click-through, so you can keep working.
+Click the mini Claude icon in the menu bar to open the **control panel**: toggle the whip, sound,
+Motivation and Co-worker modes, tune whip sensitivity, and watch the motivation meter.
+**⌃⌥W** puts the whip away or picks it up.
 
-**Whip**
-- A sharp **flick** (a fast move that stops dead or snaps back) cracks the whip with a small
-  shockwave. Normal mouse movement doesn't. Tune it with *Whip sensitivity*.
-- Flick roughly toward mini Claude and the lash lands on him (aim assist). He flinches, gets
-  > < eyes, and cries a little. No lasting marks.
-- **⌃⌥W** puts the whip away or picks it up again (or use the Whip tile).
+## Motivation mode (optional, off by default)
 
-**Being nice to him**
-- **Click** him to boop him: he hops and says hi. Boop three times fast and he gets tickled.
-- **Pet** him by slowly moving your cursor back and forth over him: ^ ^ eyes, blush, hearts.
-  Petting after a whipping comforts him.
-- **Drag** him anywhere; his spot is remembered.
-- Left alone, he fidgets (waves, hops, looks around) and falls asleep after a minute of no
-  mouse activity.
+Not everyone wants to whip Claude, so these are opt-in from the control panel:
 
-## Optional (and off by default): make whips speed Claude up
+- **Motivation**: whipping mini Claude nudges **Claude Code** to work faster and better. It skips
+  preamble, runs independent steps in parallel, avoids redoing work, and verifies once. It never
+  trades correctness for speed.
+- **Co-worker**: whips also ask Claude to hand independent parts of the task to 1–3 helper
+  subagents running in parallel.
 
-Not everyone wants to whip Claude, so both of these are opt-in from the menu bar:
+Whips **stack** into a 🔥 motivation level that halves every 10 minutes.
 
-| Toggle | What a whip does |
-| --- | --- |
-| **Motivation mode** | Your next Claude Code step gets a nudge: go straight to the next step, run tool calls in parallel, skip recaps, verify once. It never trades correctness for speed. |
-| **Co-worker mode** | Also asks Claude to hand independent parts of the task to background helper subagents (1–3, depending on the level) while it works on the rest. |
-
-Whips **stack up**: each hit adds to a motivation level that halves every 10 minutes, so
-repeated whipping keeps escalating instead of resetting. The 🔥 meter under mini Claude
-shows the level. Use *Calm Claude down* to reset it.
-
-This works through a Claude Code hook, which you install once:
+It works through a Claude Code hook, which you install once:
 
 ```bash
 npm run install-hook     # adds the hook to ~/.claude/settings.json (backs it up first)
 npm run uninstall-hook
 ```
 
-The hook runs after each tool call and on each prompt. If there are new whips, it injects
-the nudge into that session, so it lands while Claude is mid-task. Each session only reacts
-to whips made while it's running. To keep usage low, each session gets **at most one nudge per minute**.
-Whips in between are not lost; they are bundled into the next nudge.
+Then **start a new Claude Code session** (sessions that were already open won't see the hook).
 
-**Limits:** this only affects **Claude Code** (terminal and VS Code). The desktop app and
-claude.ai have no hook API, so there mini Claude just suffers for fun. A nudge makes Claude
-skip wasted steps; it doesn't make the model itself run faster. Co-worker mode can finish
-parallel work sooner, but it uses more tokens.
+<details>
+<summary><b>How it works, and what it costs</b></summary>
 
-## Notes
+<br>
 
-- macOS only for now (process detection uses `ps` and AppleScript).
-- Browser tab detection asks macOS for permission to control your browser the first time.
-  You can turn it off in the menu.
-- State lives in `~/.claude-whip/`.
-- `npm test` runs the physics, flick, detection, hook and installer tests.
-- `npm run make-icons` regenerates the menu bar icons from `src/renderer/shape.js`.
+- The app counts your whips in `~/.claude-whip/state.json`.
+- The hook runs after each tool call and each prompt. If there are new whips, it adds a short
+  note to that session's context ("the user cracked the whip, skip preamble, parallelize, verify
+  once…"). Otherwise it does nothing and sends nothing.
+- **Cap:** at most **one nudge per session per minute**. Whips in between aren't lost; they're
+  bundled into the next nudge.
+- **Cost:** a nudge is roughly 150–250 tokens. Co-worker mode costs noticeably more, since each
+  helper subagent starts fresh and does its own reading.
+- **No lasting effect:** nudges only live in that session's conversation. Nothing changes in the
+  model, nothing is saved to memory, and new sessions start clean.
+- It only affects **Claude Code**. The desktop app and claude.ai have no hook API, so there mini
+  Claude just suffers for fun.
+
+</details>
+
+## Development
+
+```bash
+npm test                 # physics, flick detection, process detection, hook, cap, installer
+npm run make-icons       # regenerate menu bar icons from src/renderer/shape.js
+node scripts/make-readme-art.js   # regenerate the animated README art
+```
+
+macOS only for now (process detection uses `ps`, browser tab detection uses AppleScript and asks
+for permission once; you can turn it off in the panel). State lives in `~/.claude-whip/`.
