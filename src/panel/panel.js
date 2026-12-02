@@ -42,6 +42,7 @@
     $('hits').textContent = s.hits || 0;
     document.querySelectorAll('[data-key]').forEach((el) => el.classList.toggle('on', !!s[el.dataset.key]));
     $('armed-s').textContent = s.armed ? 'In hand' : 'Put away';
+    document.querySelector('[data-key=armed]').title = `Shortcut: ${s.platform === 'darwin' ? '⌃⌥W' : 'Ctrl+Alt+W'}`;
     $('sound-s').textContent = s.sound ? 'On' : 'Off';
     const sens = s.sensitivity || 3;
     $('sens').value = sens;

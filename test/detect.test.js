@@ -26,3 +26,42 @@ test('does not mistake itself or unrelated processes for Claude', () => {
   ].join('\n');
   assert.deepStrictEqual(parseProcesses(ps), { desktop: false, cli: false, browsers: [] });
 });
+
+test('detects Claude on Windows', () => {
+  const procs = [
+    'C:\\Users\\me\\AppData\\Local\\AnthropicClaude\\app-0.14.10\\claude.exe',
+    '"C:\\Users\\me\\AppData\\Local\\AnthropicClaude\\app-0.14.10\\claude.exe" --type=renderer',
+    '"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --flag-switches-begin',
+    '"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"',
+  ].join('\r\n');
+  assert.deepStrictEqual(parseProcesses(procs), { desktop: true, cli: false, browsers: ['Google Chrome', 'Microsoft Edge'] });
+
+  assert.ok(parseProcesses('C:\\Program Files\\WindowsApps\\Claude_1.0.0.0_x64__abc\\app\\claude.exe').desktop);
+  assert.ok(parseProcesses('"C:\\Users\\me\\.local\\bin\\claude.exe" --resume').cli);
+  assert.ok(parseProcesses('C:\\Users\\me\\.local\\bin\\claude.exe').cli);
+  assert.ok(parseProcesses('"C:\\Program Files\\nodejs\\node.exe" C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\@anthropic-ai\\claude-code\\cli.js').cli);
+  assert.ok(parseProcesses('c:\\Users\\me\\.vscode\\extensions\\anthropic.claude-code-2.1.0-win32-x64\\resources\\native-binary\\claude.exe --output-format stream-json').cli);
+  assert.ok(!parseProcesses('"C:\\Program Files\\Claude Whip\\Claude Whip.exe"').cli);
+  assert.ok(!parseProcesses('notepad.exe C:\\notes\\claude.txt').cli);
+});
+
+test('detects Claude on Linux', () => {
+  const procs = [
+    '/usr/lib/claude-desktop/claude-desktop --no-sandbox',
+    '/opt/google/chrome/chrome --type=renderer',
+    '/usr/lib/firefox/firefox',
+  ].join('\n');
+  assert.deepStrictEqual(parseProcesses(procs), { desktop: true, cli: false, browsers: ['Google Chrome', 'Firefox'] });
+  assert.ok(parseProcesses('/home/me/.local/bin/claude').cli);
+  assert.ok(parseProcesses('node /usr/lib/node_modules/@anthropic-ai/claude-code/cli.js').cli);
+  assert.ok(!parseProcesses('/home/me/claude-whip/node_modules/electron/dist/electron .').cli);
+});
+
+test('finds claude.ai in browser window titles', () => {
+  const { titlesHaveClaude } = require('../src/detect');
+  assert.ok(titlesHaveClaude('Claude - Google Chrome'));
+  assert.ok(titlesHaveClaude('Inbox - Gmail\r\nRefactor plan - Claude - Microsoft Edge'));
+  assert.ok(titlesHaveClaude('Claude — Mozilla Firefox'));
+  assert.ok(!titlesHaveClaude('claude-whip - GitHub - Google Chrome'));
+  assert.ok(!titlesHaveClaude('Claude Shannon - Wikipedia - Google Chrome'));
+});

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Renders the menu bar icons from the shared shape: black + alpha "Template"
-// PNGs, which macOS tints to match the menu bar. No dependencies.
+// Renders the tray icons from the shared shape. No dependencies.
+// - macOS: black + alpha "Template" PNGs, which macOS tints to match the menu bar.
+// - Windows / Linux: Claude-orange PNGs that read on light and dark taskbars.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -29,7 +30,7 @@ function covered(x, y, face) {
   return !eyeHole;
 }
 
-function render(size, face) {
+function render(size, face, rgb = [0, 0, 0]) {
   const pad = size / 18;
   const u = (size - 2 * pad) / S.bounds.w;
   const ox = size / 2, oy = size / 2;
@@ -42,7 +43,9 @@ function render(size, face) {
       for (let sy = 0; sy < SS; sy++)
         for (let sx = 0; sx < SS; sx++)
           if (covered((px + (sx + 0.5) / SS - ox) / u, (py + (sy + 0.5) / SS - oy) / u, face)) hits++;
-      row[1 + px * 4 + 3] = Math.round((255 * hits) / (SS * SS));
+      const o = 1 + px * 4;
+      row[o] = rgb[0]; row[o + 1] = rgb[1]; row[o + 2] = rgb[2];
+      row[o + 3] = Math.round((255 * hits) / (SS * SS));
     }
     rows.push(row);
   }
@@ -77,10 +80,13 @@ function png(w, h, raw) {
   ]);
 }
 
+const ORANGE = [0xd9, 0x77, 0x57];
 const out = path.join(__dirname, '..', 'assets');
 fs.mkdirSync(out, { recursive: true });
 for (const [name, face] of [['tray', 'normal'], ['trayHurt', 'hurt']]) {
   fs.writeFileSync(path.join(out, `${name}Template.png`), render(18, face));
   fs.writeFileSync(path.join(out, `${name}Template@2x.png`), render(36, face));
+  fs.writeFileSync(path.join(out, `${name}.png`), render(16, face, ORANGE));
+  fs.writeFileSync(path.join(out, `${name}@2x.png`), render(32, face, ORANGE));
 }
 console.log(`Icons written to ${out}`);

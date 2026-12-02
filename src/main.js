@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen, ipcMain, Tray, Menu, nativeImage, globalShortcut } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, Tray, Menu, nativeImage, globalShortcut, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const state = require('./shared/state');
@@ -6,6 +6,11 @@ const advisor = require('./shared/advisor');
 const detect = require('./detect');
 
 const SHORTCUT = 'Control+Alt+W';
+const IS_MAC = process.platform === 'darwin';
+const IS_LINUX = process.platform === 'linux';
+
+// Linux: transparent windows need this (and a compositor, which every modern desktop has).
+if (IS_LINUX) app.commandLine.appendSwitch('enable-transparent-visuals');
 
 let win = null;
 let panel = null;
@@ -13,10 +18,13 @@ let panelHiddenAt = 0;
 let tray = null;
 let trayIcons = null;
 let trayHurtTimer = null;
+let trayMenu = null;
 
+// macOS gets a tintable template icon; Windows and Linux get a colored one.
 function loadTrayIcon(name) {
-  const img = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', `${name}Template.png`));
-  img.setTemplateImage(true);
+  const file = IS_MAC ? `${name}Template.png` : `${name}.png`;
+  const img = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', file));
+  if (IS_MAC) img.setTemplateImage(true);
   return img;
 }
 
@@ -43,6 +51,7 @@ function push() {
     levelNow: state.decayedLevel(settings, now),
     levelAt: now,
     halfLife: state.HALF_LIFE_MS,
+    platform: process.platform,
   };
   for (const w of [win, panel]) if (w && !w.isDestroyed()) w.webContents.send('settings', payload);
 }
@@ -56,6 +65,7 @@ function save(patch) {
     }
   }
   settings = state.update((s) => ({ ...s, ...patch }));
+  if (IS_LINUX && tray && trayMenu) tray.setContextMenu(trayMenu()); // keep the checkbox in sync
   push();
 }
 
@@ -153,9 +163,10 @@ function createPanel() {
     fullscreenable: false,
     skipTaskbar: true,
     alwaysOnTop: true,
-    vibrancy: 'popover',
-    visualEffectState: 'active',
-    backgroundColor: '#00000000',
+    // macOS: frosted popover. Elsewhere: a plain solid panel that follows the system theme.
+    ...(IS_MAC
+      ? { vibrancy: 'popover', visualEffectState: 'active', backgroundColor: '#00000000' }
+      : { backgroundColor: nativeTheme.shouldUseDarkColors ? '#2a2a2c' : '#ececec' }),
     webPreferences: {
       preload: path.join(__dirname, 'preload-panel.js'),
       contextIsolation: true,
@@ -175,6 +186,7 @@ function createPanel() {
       app.quit();
     });
   }
+  if (!IS_MAC) nativeTheme.on('updated', () => panel.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#2a2a2c' : '#ececec'));
   panel.on('blur', () => {
     panel.hide();
     panelHiddenAt = Date.now();
@@ -185,11 +197,20 @@ function togglePanel() {
   if (!panel) return;
   if (panel.isVisible()) return panel.hide();
   if (Date.now() - panelHiddenAt < 250) return; // this click is what closed it
-  const tb = tray.getBounds();
   const pb = panel.getBounds();
+  let tb = tray.getBounds();
+  // Some Linux trays don't report where the icon is: open next to the cursor instead.
+  if (!tb.width || !tb.height) {
+    const c = screen.getCursorScreenPoint();
+    tb = { x: c.x, y: c.y, width: 1, height: 1 };
+  }
   const wa = screen.getDisplayNearestPoint({ x: tb.x, y: tb.y }).workArea;
-  const x = Math.max(wa.x + 8, Math.min(wa.x + wa.width - pb.width - 8, Math.round(tb.x + tb.width / 2 - pb.width / 2)));
-  panel.setPosition(x, Math.round(tb.y + tb.height + 4));
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const x = clamp(Math.round(tb.x + tb.width / 2 - pb.width / 2), wa.x + 8, wa.x + wa.width - pb.width - 8);
+  // Menu bar / top panel: drop down. Taskbar at the bottom (Windows): pop up above it.
+  const below = tb.y + tb.height / 2 < wa.y + wa.height / 2;
+  const y = below ? tb.y + tb.height + 4 : tb.y - pb.height - 4;
+  panel.setPosition(x, clamp(Math.round(y), wa.y + 4, wa.y + wa.height - pb.height - 4));
   push();
   panel.show();
   panel.focus();
@@ -236,14 +257,16 @@ app.whenReady().then(() => {
   tray = new Tray(trayIcons.normal);
   tray.setToolTip('Claude Whip');
   createPanel();
+  trayMenu = () => Menu.buildFromTemplate([
+    { label: 'Open Claude Whip', click: togglePanel },
+    { label: 'Whip in hand', type: 'checkbox', checked: settings.armed, click: (i) => save({ armed: i.checked }) },
+    { type: 'separator' },
+    { label: 'Quit', role: 'quit' },
+  ]);
   tray.on('click', togglePanel);
-  tray.on('right-click', () =>
-    tray.popUpContextMenu(Menu.buildFromTemplate([
-      { label: 'Open Claude Whip', click: togglePanel },
-      { label: 'Whip in hand', type: 'checkbox', checked: settings.armed, click: (i) => save({ armed: i.checked }) },
-      { type: 'separator' },
-      { label: 'Quit', role: 'quit' },
-    ])));
+  tray.on('right-click', () => tray.popUpContextMenu(trayMenu()));
+  // Many Linux desktops (AppIndicator) never send tray clicks, only show a menu.
+  if (IS_LINUX) tray.setContextMenu(trayMenu());
   globalShortcut.register(SHORTCUT, () => save({ armed: !settings.armed }));
   screen.on('display-metrics-changed', fitToDisplay);
   screen.on('display-added', fitToDisplay);

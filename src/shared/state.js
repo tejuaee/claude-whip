@@ -44,7 +44,14 @@ function writeAtomic(file, obj) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
-  fs.renameSync(tmp, file);
+  try {
+    fs.renameSync(tmp, file);
+  } catch {
+    // Windows refuses to replace a file another process has open (EPERM/EBUSY):
+    // write it in place instead of losing the update.
+    fs.writeFileSync(file, JSON.stringify(obj, null, 2));
+    try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+  }
 }
 
 function write(s) {

@@ -8,7 +8,9 @@ const os = require('os');
 const uninstall = process.argv.includes('--uninstall');
 const settingsPath = process.env.CLAUDE_SETTINGS || path.join(os.homedir(), '.claude', 'settings.json');
 const hookPath = path.resolve(__dirname, '..', 'hooks', 'whip-hook.js');
-const command = `"${process.execPath}" "${hookPath}"`;
+// Forward slashes work for both cmd.exe and Git Bash, which Claude Code uses on Windows.
+const slash = (p) => (process.platform === 'win32' ? p.replace(/\\/g, '/') : p);
+const command = `"${slash(process.execPath)}" "${slash(hookPath)}"`;
 const EVENTS = ['UserPromptSubmit', 'PostToolUse'];
 
 let settings = {};
